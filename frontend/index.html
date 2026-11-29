@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Foresight AI - Single Product</title>
+<style>
+  *{box-sizing:border-box; font-family:Arial,sans-serif;}
+  body{
+    margin:0; padding:15px; color:white;
+    /* AMAZING BACKGROUND - Image + Gradient fallback */
+    background: url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&q=80') no-repeat center center fixed;
+    background-size: cover;
+    min-height:100vh;
+  }
+ background: url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&q=80') no-repeat center center fixed;
+  .header{
+    background: rgba(255,255,255,0.18); backdrop-filter: blur(15px);
+    color:white; padding:18px; border-radius:20px; display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;
+    border:1px solid rgba(255,255,255,0.4); box-shadow:0 8px 30px rgba(0,0,0,0.2);
+  }
+  .card{
+    background: rgba(255,255,255,0.92); color:#222; padding:16px; border-radius:20px; margin-bottom:15px;
+    border:1px solid rgba(255,255,255,0.6); box-shadow:0 10px 30px rgba(0,0,0,0.15);
+  }
+  body.dark .card{ background: rgba(20,20,40,0.85); color:white; }
+  body.dark .box{ background: rgba(255,255,255,0.1); color:white; }
+  body.dark input, body.dark textarea, body.dark select{ background: rgba(255,255,255,0.15); color:white; }
+  input,textarea,select{width:100%; padding:12px; border-radius:12px; border:1px solid #ddd; margin:8px 0; font-size:15px; background:white;}
+  .btn-main{width:100%; padding:14px; background:linear-gradient(90deg,#7b2ff7,#00c6a7); color:white; border:none; border-radius:12px; font-size:16px; font-weight:bold; cursor:pointer;}
+  .btn-demo{width:100%; padding:12px; background:linear-gradient(90deg,#ff6ec4,#ff9a00); color:white; border:none; border-radius:12px; font-size:15px; margin-top:8px; font-weight:bold; cursor:pointer;}
+  .btn-chart{width:100%; padding:12px; background:linear-gradient(90deg,#00c6a7,#2e86ff); color:white; border:none; border-radius:12px; font-size:16px; margin-top:10px; cursor:pointer; font-weight:bold;}
+  .btn-pdf{width:100%; padding:12px; background:white; color:#222; border:1px solid #ddd; border-radius:12px; font-size:15px; margin-top:8px; font-weight:bold; cursor:pointer;}
+  .dash{display:flex; gap:8px; text-align:center;}
+  .dash div{flex:1; padding:12px 5px; border-radius:14px; font-size:13px; background:linear-gradient(135deg,#f8f9ff,#e0f7ff); border:1px solid #eee;}
+  .box{padding:12px; border-radius:12px; margin:8px 0; background:#f8f9ff; border:1px solid #eee; font-size:15px;}
+  .bar{height:24px; border-radius:10px; margin:6px 0; color:white; padding:3px 8px; font-size:13px; background:linear-gradient(90deg,#7b2ff7,#00c6a7);}
+  .chat-btn{padding:8px 12px; border-radius:20px; border:1px solid #7b2ff7; background:white; margin:3px; cursor:pointer;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div><h2 style="margin:0;">🔮 Foresight AI</h2><p style="margin:2px 0 0; opacity:0.9;">Single Product Analysis</p></div>
+  <button onclick="toggleDark()" style="background:white; border:none; padding:8px 14px; border-radius:20px; cursor:pointer; font-weight:bold;">🌙 Dark</button>
+</div>
+
+<div class="card">
+  <b>Select ONE Product To Analyze:</b>
+  <select id="productSelect" onchange="refreshDashboard()"><option>Shoes</option><option>Phone</option><option>Food</option><option>Course</option><option>Headphones</option></select>
+  <p style="font-size:13px; margin:5px 0;">Showing data for: <b id="currentProductLabel">Shoes</b> only</p>
+  <div class="dash">
+    <div><b id="dTotal" style="font-size:20px;">0</b><br>Total</div>
+    <div><b id="dPos" style="font-size:20px;">0</b><br>😊 Positive</div>
+    <div><b id="dNeg" style="font-size:20px;">0</b><br>😡 Negative</div>
+    <div><b id="dRisk" style="font-size:20px;">0%</b><br>📉 Avg Risk</div>
+  </div>
+  <div id="leaderboard" style="display:none; padding:10px; border-radius:10px; margin-top:10px; background:#fff3cd;"></div>
+  <button class="btn-pdf" onclick="downloadReport()">📄 Download Report - For <span id="reportProductLabel">Shoes</span> Only</button>
+</div>
+
+<div class="card">
+  <b>Enter Your Feedback for <span id="feedbackProductLabel">Shoes</span>:</b>
+  <textarea id="feedbackInput" rows="3" placeholder="e.g. product is excellent"></textarea>
+  <button class="btn-main" onclick="analyze()">🚀 Analyze Feedback</button>
+  <button class="btn-demo" onclick="runAutoDemo()">▶️ Run Auto Demo - For This Product Only!</button>
+  <p id="demoStatus" style="text-align:center; font-size:13px;"></p>
+</div>
+
+<div id="resultSection" class="card" style="display:none;">
+  <h3>📊 Result - <span id="resultProductLabel">Shoes</span></h3>
+  <div class="box" id="sentimentBox"><b>Sentiment:</b> <span id="resultBadge"></span> | <b>Risk:</b> <span id="riskBox"></span></div>
+  <div class="box"><b>📈 Forecast:</b> <span id="forecastBox"></span></div>
+  <div class="box"><b>🤖 Action:</b> <span id="agentText"></span></div>
+  <div class="box"><b>💡 Improvement:</b> <span id="improvementBox"></span></div>
+  <div class="box"><b>🎁 Recommendation:</b> <span id="recommendBox"></span></div>
+  <div class="box" id="emailBox"></div>
+</div>
+
+<div id="chatbox" class="card" style="display:none;">
+  <h3>💬 AI Customer Support</h3>
+  <div id="chatMessages" style="height:150px; overflow-y:auto; border:1px solid #eee; padding:10px; border-radius:8px; background:white;"></div>
+  <div style="margin-top:8px;">
+    <button class="chat-btn" onclick="askBot('Basic Plan')">Basic ₹499</button>
+    <button class="chat-btn" onclick="askBot('Premium Support Plan')">Premium ₹999 ⭐</button>
+    <button class="chat-btn" onclick="askBot('Pro Version')">Pro ₹1499</button>
+  </div>
+  <div style="display:flex; gap:8px; margin-top:8px;"><input id="chatInput" placeholder="Ask about products..."><button onclick="sendChat()" style="padding:10px 18px; background:#7b2ff7; color:white; border:none; border-radius:8px; cursor:pointer;">Send</button></div>
+</div>
+
+<button class="btn-chart" onclick="showChart()">📊 View Chart & Analysis - For <span id="chartProductLabel">Shoes</span> Only</button>
+
+<div id="chartSection" class="card" style="display:none;">
+  <h3>📈 Chart & Analysis - <span id="chartTitleProduct">Shoes</span></h3>
+  <p id="analysisText"></p>
+  <div id="chartBars"></div>
+</div>
+
+<script>
+var myHistory = [];
+function getSelectedProduct(){ return document.getElementById('productSelect').value; }
+function getFilteredHistory(){ var p = getSelectedProduct(); var out = []; for(var i=0;i<myHistory.length;i++){ if(myHistory[i].product === p){ out.push(myHistory[i]); } } return out; }
+function toggleDark(){ document.body.classList.toggle('dark'); }
+function updateLabels(){ var p = getSelectedProduct(); document.getElementById('currentProductLabel').innerText = p; document.getElementById('reportProductLabel').innerText = p; document.getElementById('feedbackProductLabel').innerText = p; document.getElementById('resultProductLabel').innerText = p; document.getElementById('chartProductLabel').innerText = p; document.getElementById('chartTitleProduct').innerText = p; }
+function refreshDashboard(){
+  updateLabels();
+  var list = getFilteredHistory();
+  var pos = 0, neg = 0, totalRisk = 0;
+  for(var i=0;i<list.length;i++){ if(list[i].sentiment === 'Positive'){ pos++; } if(list[i].sentiment === 'Negative'){ neg++; } totalRisk = totalRisk + Number(list[i].risk); }
+  var avg = list.length > 0 ? Math.round(totalRisk / list.length) : 0;
+  document.getElementById('dTotal').innerText = list.length;
+  document.getElementById('dPos').innerText = pos;
+  document.getElementById('dNeg').innerText = neg;
+  document.getElementById('dRisk').innerText = avg + '%';
+  var lb = document.getElementById('leaderboard');
+  if(list.length >= 1){ lb.style.display = 'block'; if(pos > neg){ lb.innerHTML = '🏆 ' + getSelectedProduct() + ' is doing GOOD: ' + pos + ' Positive vs ' + neg + ' Negative.'; } else if(neg > pos){ lb.innerHTML = '⚠️ ' + getSelectedProduct() + ' needs IMPROVEMENT: ' + neg + ' Negative vs ' + pos + ' Positive.'; } else { lb.innerHTML = '📊 ' + getSelectedProduct() + ' has mixed feedback.'; } } else { lb.style.display = 'none'; }
+}
+refreshDashboard();
+function analyze(){
+  var text = document.getElementById('feedbackInput').value.trim();
+  if(text === ''){ alert('Please enter feedback'); return; }
+  var low = text.toLowerCase();
+  var isPos = false;
+  if(low.indexOf('excellent') >= 0 || low.indexOf('love') >= 0 || low.indexOf('amazing') >= 0 || low.indexOf('great') >= 0 || low.indexOf('best') >= 0 || low.indexOf('good') >= 0 || low.indexOf('happy') >= 0 || low.indexOf('perfect') >= 0 || low.indexOf('nice') >= 0 || low.indexOf('awesome') >= 0){ isPos = true; }
+  var sentiment = isPos ? 'Positive' : 'Negative';
+  var riskNum = isPos ? 12 : 85;
+  var product = getSelectedProduct();
+  myHistory.push({product: product, sentiment: sentiment, risk: riskNum, text: text});
+  refreshDashboard();
+  document.getElementById('resultSection').style.display = 'block';
+  document.getElementById('resultBadge').innerText = sentiment;
+  document.getElementById('riskBox').innerText = riskNum + '% Risk';
+  document.getElementById('forecastBox').innerText = isPos ? 'Churn will DECREASE - customers are happy' : 'Churn will INCREASE - customers may leave';
+  document.getElementById('agentText').innerText = isPos ? 'Premium Upgrade' : 'Retention Offer';
+  document.getElementById('improvementBox').innerText = isPos ? 'Keep quality same, reward loyal customers' : 'Improve quality, delivery & support';
+  document.getElementById('recommendBox').innerText = 'Premium Support Plan - ₹999';
+  if(isPos){ document.getElementById('emailBox').innerHTML = '✅ Thank you email sent!<br>To: customer@test.com<br>Subject: Thank You! Here is THANKYOU15<br>Message: Thank you! Use coupon THANKYOU15 for 15% off.'; } else { document.getElementById('emailBox').innerHTML = '❤️ Apology email sent!<br>To: customer@test.com<br>Subject: Sorry! Here is SORRY10<br>Message: We are sorry! Use coupon SORRY10 for 10% off.'; }
+  document.getElementById('chatbox').style.display = 'block';
+  var cm = document.getElementById('chatMessages');
+  cm.innerHTML = '<div><b>AI Support 🤖:</b> Hi! I recommend Premium Support Plan for ' + product + '.</div>';
+}
+function showChart(){
+  var list = getFilteredHistory();
+  if(list.length === 0){ alert('No data yet for ' + getSelectedProduct() + '. Click Analyze or Auto Demo first!'); return; }
+  document.getElementById('chartSection').style.display = 'block';
+  var pos = 0, neg = 0;
+  for(var i=0;i<list.length;i++){ if(list[i].sentiment === 'Positive'){ pos++; } else { neg++; } }
+  var msg = 'Product: <b>' + getSelectedProduct() + '</b><br>Total: <b>' + list.length + '</b> | Positive: <b>' + pos + '</b> | Negative: <b>' + neg + '</b><br>';
+  if(neg > pos){ msg = msg + '⚠️ Most customers unhappy for ' + getSelectedProduct() + '. Focus on improvement & Apology emails.'; } else { msg = msg + '✅ Most customers happy for ' + getSelectedProduct() + '. Keep quality & send Thank You offers.'; }
+  document.getElementById('analysisText').innerHTML = msg;
+  var html = '';
+  for(var j=0;j<list.length;j++){ var h = list[j]; html = html + '<div>' + h.product + ' - ' + h.sentiment + ' - ' + h.text + '</div><div class="bar" style="width:' + h.risk + '%;">' + h.risk + '% Risk</div>'; }
+  document.getElementById('chartBars').innerHTML = html;
+  document.getElementById('chartSection').scrollIntoView({behavior:'smooth'});
+}
+function runAutoDemo(){
+  var p = getSelectedProduct();
+  var demos = [{t:'product is excellent, I love it'}, {t:'product is very bad, worst experience'}, {t:'product is amazing, great quality'}];
+  var idx = 0;
+  function next(){ if(idx >= demos.length){ document.getElementById('demoStatus').innerText = '✅ Auto Demo Done! All 3 feedbacks are for ' + p + ' only. Click View Chart.'; showChart(); return; } document.getElementById('demoStatus').innerText = 'Auto Demo ' + (idx+1) + '/3 - Testing ' + p + '...'; document.getElementById('feedbackInput').value = demos[idx].t; analyze(); idx++; setTimeout(next, 1200); }
+  next();
+}
+function downloadReport(){
+  var p = getSelectedProduct();
+  var list = getFilteredHistory();
+  if(list.length === 0){ var curText = document.getElementById('feedbackInput').value; if(curText === ''){ curText = 'product is excellent'; } var curSent = document.getElementById('resultBadge').innerText; if(curSent === ''){ curSent = 'Positive'; } var curRisk = curSent === 'Negative' ? 85 : 12; list = [{product: p, text: curText, sentiment: curSent, risk: curRisk}]; }
+  var rows = '';
+  for(var i=0;i<list.length;i++){ rows = rows + '<tr><td>' + list[i].product + '</td><td>' + list[i].text + '</td><td>' + list[i].sentiment + '</td><td>' + list[i].risk + '%</td></tr>'; }
+  var html = '<html><body><h1>Foresight AI - Feedback Report</h1><h2>Product: ' + p + '</h2><p>Total Feedback for ' + p + ': ' + list.length + ' | Generated: ' + new Date().toLocaleString() + '</p><table border=1 cellpadding=8><tr><th>Product</th><th>Feedback</th><th>Sentiment</th><th>Risk</th></tr>' + rows + '</table></body></html>';
+  var blob = new Blob([html], {type:'text/html'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Foresight-Report-' + p + '.html';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  alert('✅ Report Downloaded for ' + p + ' only!');
+}
+function addMsg(who, msg){ var d = document.getElementById('chatMessages'); d.innerHTML = d.innerHTML + '<div style="margin:6px 0;"><b>' + who + ':</b> ' + msg + '</div>'; d.scrollTop = d.scrollHeight; }
+function askBot(p){ sendChat(p); }
+function sendChat(text){ var input = document.getElementById('chatInput'); var msg = text || input.value; if(!msg){ return; } addMsg('You', msg); input.value = ''; var m = msg.toLowerCase(); var reply = ''; if(m.indexOf('basic') >= 0){ reply = 'Basic Plan ₹499 - Perfect for starters. Type YES.'; } else if(m.indexOf('premium') >= 0){ reply = 'Premium Support ₹999 - Best! 24/7 support. Type YES.'; } else if(m.indexOf('pro') >= 0){ reply = 'Pro Version ₹1499 - All features. Type YES.'; } else if(m.indexOf('yes') >= 0){ reply = '🎉 Great! Product selected! Team will email payment link.'; } else { reply = 'We have Basic ₹499, Premium ₹999 (Recommended), Pro ₹1499. Which one?'; } setTimeout(function(){ addMsg('AI Support 🤖', reply); }, 500); }
+</script>
+</body>
+</html>
