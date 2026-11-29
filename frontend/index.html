@@ -116,28 +116,40 @@ function refreshDashboard(){
   if(list.length >= 1){ lb.style.display = 'block'; if(pos > neg){ lb.innerHTML = '🏆 ' + getSelectedProduct() + ' is doing GOOD: ' + pos + ' Positive vs ' + neg + ' Negative.'; } else if(neg > pos){ lb.innerHTML = '⚠️ ' + getSelectedProduct() + ' needs IMPROVEMENT: ' + neg + ' Negative vs ' + pos + ' Positive.'; } else { lb.innerHTML = '📊 ' + getSelectedProduct() + ' has mixed feedback.'; } } else { lb.style.display = 'none'; }
 }
 refreshDashboard();
-function analyze(){
+async function analyze(){
   var text = document.getElementById('feedbackInput').value.trim();
   if(text === ''){ alert('Please enter feedback'); return; }
-  var low = text.toLowerCase();
-  var isPos = false;
-  if(low.indexOf('excellent') >= 0 || low.indexOf('love') >= 0 || low.indexOf('amazing') >= 0 || low.indexOf('great') >= 0 || low.indexOf('best') >= 0 || low.indexOf('good') >= 0 || low.indexOf('happy') >= 0 || low.indexOf('perfect') >= 0 || low.indexOf('nice') >= 0 || low.indexOf('awesome') >= 0){ isPos = true; }
-  var sentiment = isPos ? 'Positive' : 'Negative';
-  var riskNum = isPos ? 12 : 85;
+  var sentiment = 'Neutral';
+  var riskNum = 50;
+  try{
+    const res = await fetch('https://backend-tau-ten-78.vercel.app/api/feedback', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({feedback: text})
+    });
+    const data = await res.json();
+    sentiment = data.sentiment || 'Neutral';
+    riskNum = data.risk !== undefined ? data.risk : (sentiment === 'Positive' ? 12 : sentiment === 'Negative' ? 85 : 50);
+  }catch(e){
+    var low = text.toLowerCase();
+    var isPosFallback = low.indexOf('excellent') >= 0 || low.indexOf('love') >= 0 || low.indexOf('amazing') >= 0 || low.indexOf('good') >= 0 || low.indexOf('great') >= 0;
+    sentiment = isPosFallback ? 'Positive' : 'Negative';
+    riskNum = isPosFallback ? 12 : 85;
+  }
+  var isPos = sentiment === 'Positive';
   var product = getSelectedProduct();
   myHistory.push({product: product, sentiment: sentiment, risk: riskNum, text: text});
   refreshDashboard();
   document.getElementById('resultSection').style.display = 'block';
   document.getElementById('resultBadge').innerText = sentiment;
   document.getElementById('riskBox').innerText = riskNum + '% Risk';
-  document.getElementById('forecastBox').innerText = isPos ? 'Churn will DECREASE - customers are happy' : 'Churn will INCREASE - customers may leave';
+  document.getElementById('forecastBox').innerText = isPos ? 'Churn WILL DECREASE - customers' : 'Churn WILL INCREASE - customers';
   document.getElementById('agentText').innerText = isPos ? 'Premium Upgrade' : 'Retention Offer';
-  document.getElementById('improvementBox').innerText = isPos ? 'Keep quality same, reward loyal customers' : 'Improve quality, delivery & support';
+  document.getElementById('improvementBox').innerText = isPos ? 'Keep quality same, reward loyalty' : 'Improve quality, fix issues';
   document.getElementById('recommendBox').innerText = 'Premium Support Plan - ₹999';
-  if(isPos){ document.getElementById('emailBox').innerHTML = '✅ Thank you email sent!<br>To: customer@test.com<br>Subject: Thank You! Here is THANKYOU15<br>Message: Thank you! Use coupon THANKYOU15 for 15% off.'; } else { document.getElementById('emailBox').innerHTML = '❤️ Apology email sent!<br>To: customer@test.com<br>Subject: Sorry! Here is SORRY10<br>Message: We are sorry! Use coupon SORRY10 for 10% off.'; }
-  document.getElementById('chatbox').style.display = 'block';
+  if(isPos){ document.getElementById('emailBox').innerHTML = '✅ Thank you email sent<br>To: ' + text; document.getElementById('chatbox').style.display = 'block'; }
   var cm = document.getElementById('chatMessages');
-  cm.innerHTML = '<div><b>AI Support 🤖:</b> Hi! I recommend Premium Support Plan for ' + product + '.</div>';
+  cm.innerHTML = '<div><b>AI Support 🤖</b> Hi! I recommend Premium Support Plan for ' + product + '</div>';
 }
 function showChart(){
   var list = getFilteredHistory();
